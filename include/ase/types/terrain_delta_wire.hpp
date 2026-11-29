@@ -28,6 +28,15 @@
  *                [13] version u32 - low half of the u64 chunk version, a real integer, never f32
  *                [17] cell_count u16
  *                [19] cell_count cells of { cell_idx u16, layer u8, value f32 }
+ *                [B]  block_count u16, B = 19 + cell_count * 7
+ *                [B+2] block_count micro blocks of { block_idx u16, 64 heights f32 }
+ *
+ *              THE MICRO BLOCK (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.9 point 1). A block is the 8 x 8 micro
+ *              heights of one macro cell: block_idx = cell row * 32 + cell column (0 to 1023, the
+ *              cell_idx of the macro cell it refines), the 64 heights row by row, the first row the
+ *              one of the lowest micro row index. Only a block whose heights changed travels; a frame
+ *              carries at most TRN_DLT_MIC_BLOCKS_MAX of them, the rest ride the next frame of the
+ *              same version. Every frame carries the block count, 0 when no micro height changed.
  *
  *              Import via:
  *                #include <ase/types/terrain_delta_wire.hpp>
@@ -82,8 +91,58 @@ constexpr uint32_t TRN_DLT_CELL_SZ = 7;          // bytes of one changed-cell en
 constexpr uint32_t TRN_DLT_CELL_OFF_LAYER = 2;   // u8 offset of the layer byte inside a cell
 constexpr uint32_t TRN_DLT_CELL_OFF_VALUE = 3;   // f32 offset of the value inside a cell
 constexpr uint32_t TRN_DLT_CELLS_MAX = 3072;     // 3 macro layers * 1024 cells (the full-chunk worst case)
+
+/**
+ * FRAME 106 MICRO BLOCK
+ * block_idx(2) + 64 heights f32(256), behind a block count u16 that follows the last cell.
+ */
+constexpr uint32_t TRN_DLT_MIC_COUNT_SZ = 2;         // bytes of the block count behind the cells
+constexpr uint32_t TRN_DLT_MIC_BLK_SIDE = 8;         // micro heights per edge of one block (one macro cell)
+constexpr uint32_t TRN_DLT_MIC_BLK_VALUES = 64;      // micro heights of one block (8 * 8)
+constexpr uint32_t TRN_DLT_MIC_BLK_OFF_VALUES = 2;   // f32 offset of the first height inside a block
+constexpr uint32_t TRN_DLT_MIC_BLK_SZ = 258;         // bytes of one block entry (2 + 64 * 4)
+constexpr uint32_t TRN_DLT_MIC_BLOCKS = 1024;        // blocks of one chunk (32 * 32 macro cells)
+constexpr uint32_t TRN_DLT_MIC_BLOCKS_MAX = 128;     // blocks one frame may carry (33024 B of blocks)
+constexpr uint32_t TRN_DLT_EMPTY_SZ =
+    TRN_DLT_HDR_SZ + TRN_DLT_MIC_COUNT_SZ;           // 21 B: a frame with no changed cell and no block
+constexpr uint32_t TRN_DLT_CELL_FRAME_MAX =
+    TRN_DLT_EMPTY_SZ + TRN_DLT_CELLS_MAX * TRN_DLT_CELL_SZ;  // 21525 B: a frame of cells and no block
+constexpr uint32_t TRN_DLT_MIC_FRAME_MAX =
+    TRN_DLT_EMPTY_SZ + TRN_DLT_MIC_BLOCKS_MAX * TRN_DLT_MIC_BLK_SZ;  // 33045 B: a frame of blocks and no cell
 constexpr uint32_t TRN_DLT_FRAME_MAX =
-    TRN_DLT_HDR_SZ + TRN_DLT_CELLS_MAX * TRN_DLT_CELL_SZ;  // 21523 B < the 65536 B lane buffer
+    TRN_DLT_HDR_SZ + TRN_DLT_CELLS_MAX * TRN_DLT_CELL_SZ + TRN_DLT_MIC_COUNT_SZ +
+    TRN_DLT_MIC_BLOCKS_MAX * TRN_DLT_MIC_BLK_SZ;     // 54549 B: the envelope a reader accepts, < the 65536 B lane buffer
+static_assert(TRN_DLT_MIC_BLK_VALUES == TRN_DLT_MIC_BLK_SIDE * TRN_DLT_MIC_BLK_SIDE,
+              "a micro block is square");
+static_assert(TRN_DLT_MIC_BLK_SZ == TRN_DLT_MIC_BLK_OFF_VALUES + TRN_DLT_MIC_BLK_VALUES * 4,
+              "a block entry is its index and its heights");
+static_assert(TRN_DLT_FRAME_MAX < 65536, "frame 106 fits the lane buffer");
+
+/**
+ * @brief Byte offset of the block count in a frame that carries `cells` changed cells
+ */
+inline uint32_t trn_dlt_blocks_at(uint32_t cells) {
+    return TRN_DLT_HDR_SZ + cells * TRN_DLT_CELL_SZ;
+}
+
+/**
+ * @brief Whether a frame of `size` bytes holds exactly its cells, its block count and its blocks
+ *
+ * Refused: a frame too short to carry the block count behind its cells, a block count above
+ * TRN_DLT_MIC_BLOCKS_MAX, and a length that differs from what the two counts name. The reader asks
+ * this once per frame and then reads cells and blocks without a further length check.
+ */
+inline bool trn_dlt_frame_len_ok(const char* frame, size_t size, uint32_t cells) {
+    const uint32_t blocks_at = trn_dlt_blocks_at(cells);
+    if (size < static_cast<size_t>(blocks_at) + TRN_DLT_MIC_COUNT_SZ) {
+        return false;
+    }
+    uint16_t blocks = 0;
+    std::memcpy(&blocks, frame + blocks_at, 2);
+    return blocks <= TRN_DLT_MIC_BLOCKS_MAX &&
+           size == static_cast<size_t>(blocks_at) + TRN_DLT_MIC_COUNT_SZ +
+                       static_cast<size_t>(blocks) * TRN_DLT_MIC_BLK_SZ;
+}
 
 /**
  * @brief Convert an IEEE 754 binary32 to binary16 bits (round-to-nearest-even)
