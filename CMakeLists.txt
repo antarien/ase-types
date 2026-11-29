@@ -98,6 +98,14 @@ add_library(${PROJECT_NAME} INTERFACE
     include/ase/types/region_wire.hpp
 
     #[[
+    TERRAIN DELTA WIRE
+    The one byte layout of frame 106 (BIN_MSG_TERRAIN_DELTA): head, changed cells, offsets and
+    sizes, plus the f16 bit form of the height field. Written by ase-terrain on the World,
+    read by ase-replication on the Replica, so both ends read one layout (register F1304).
+    ]]
+    include/ase/types/terrain_delta_wire.hpp
+
+    #[[
     HEXGRID WIRE
     Frozen planet hex-lattice seam: the ONE chunk-id packing in its two forms (3D
     chunk_coords_to_id at 20 bits per axis for the height stack, 2D cell_to_chunk_id at 32 bits
