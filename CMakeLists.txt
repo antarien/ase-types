@@ -106,6 +106,14 @@ add_library(${PROJECT_NAME} INTERFACE
     include/ase/types/terrain_delta_wire.hpp
 
     #[[
+    CHUNK SNAPSHOT WIRE
+    The one byte layout of ChunkSnapEntry (schema 2 with the rock surface) and of the SNAP_PAGE(96)
+    framing that pages it: written by ase-terrain on the World, stored and paged by ase-replication,
+    decoded by the receiving World. Cut out of region_wire.hpp by its reader set.
+    ]]
+    include/ase/types/chunk_snap_wire.hpp
+
+    #[[
     HEXGRID WIRE
     Frozen planet hex-lattice seam: the ONE chunk-id packing in its two forms (3D
     chunk_coords_to_id at 20 bits per axis for the height stack, 2D cell_to_chunk_id at 32 bits

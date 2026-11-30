@@ -90,7 +90,7 @@ constexpr uint32_t TRN_DLT_OFF_CELL_COUNT = 17;  // u16 offset of the changed-ce
 constexpr uint32_t TRN_DLT_CELL_SZ = 7;          // bytes of one changed-cell entry
 constexpr uint32_t TRN_DLT_CELL_OFF_LAYER = 2;   // u8 offset of the layer byte inside a cell
 constexpr uint32_t TRN_DLT_CELL_OFF_VALUE = 3;   // f32 offset of the value inside a cell
-constexpr uint32_t TRN_DLT_CELLS_MAX = 3072;     // 3 macro layers * 1024 cells (the full-chunk worst case)
+constexpr uint32_t TRN_DLT_CELLS_MAX = 4096;     // 4 macro layers * 1024 cells (the full-chunk worst case)
 
 /**
  * FRAME 106 MICRO BLOCK
@@ -106,12 +106,12 @@ constexpr uint32_t TRN_DLT_MIC_BLOCKS_MAX = 128;     // blocks one frame may car
 constexpr uint32_t TRN_DLT_EMPTY_SZ =
     TRN_DLT_HDR_SZ + TRN_DLT_MIC_COUNT_SZ;           // 21 B: a frame with no changed cell and no block
 constexpr uint32_t TRN_DLT_CELL_FRAME_MAX =
-    TRN_DLT_EMPTY_SZ + TRN_DLT_CELLS_MAX * TRN_DLT_CELL_SZ;  // 21525 B: a frame of cells and no block
+    TRN_DLT_EMPTY_SZ + TRN_DLT_CELLS_MAX * TRN_DLT_CELL_SZ;  // 28693 B: a frame of cells and no block
 constexpr uint32_t TRN_DLT_MIC_FRAME_MAX =
     TRN_DLT_EMPTY_SZ + TRN_DLT_MIC_BLOCKS_MAX * TRN_DLT_MIC_BLK_SZ;  // 33045 B: a frame of blocks and no cell
 constexpr uint32_t TRN_DLT_FRAME_MAX =
     TRN_DLT_HDR_SZ + TRN_DLT_CELLS_MAX * TRN_DLT_CELL_SZ + TRN_DLT_MIC_COUNT_SZ +
-    TRN_DLT_MIC_BLOCKS_MAX * TRN_DLT_MIC_BLK_SZ;     // 54549 B: the envelope a reader accepts, < the 65536 B lane buffer
+    TRN_DLT_MIC_BLOCKS_MAX * TRN_DLT_MIC_BLK_SZ;     // 61717 B: the envelope a reader accepts, < the 65536 B lane buffer
 static_assert(TRN_DLT_MIC_BLK_VALUES == TRN_DLT_MIC_BLK_SIDE * TRN_DLT_MIC_BLK_SIDE,
               "a micro block is square");
 static_assert(TRN_DLT_MIC_BLK_SZ == TRN_DLT_MIC_BLK_OFF_VALUES + TRN_DLT_MIC_BLK_VALUES * 4,

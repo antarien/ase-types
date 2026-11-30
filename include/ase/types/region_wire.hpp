@@ -819,37 +819,6 @@ inline void put_keyed_head(char* out, uint8_t frame_id, uint32_t key_at, uint32_
  * MOD_GRP_DLT_KEYS oben -, genau wie MOD_GRP_LOAD_KEYS sie fuer den Lastvektor traegt. Was hier
  * bleibt, ist die Namenstabelle und die Halbierungsregel: Rechenvorschriften, keine ECS-Typen. */
 
-// ChunkSnapEntry - the full-fidelity per-chunk terrain slice (SNAP_PAGE payload).
-// Header 18 B, then four fixed grids; 5138 B per chunk in total. The SAME schema
-// serves the chunk persistence path, so there is exactly one encoder.
-constexpr uint16_t SNAP_ENTRY_SCHEMA_VER      = 1u;     // bumped only by a contract change, never silently
-constexpr uint32_t CHUNK_SNAP_HDR_SZ          = 18u;    // schema_ver(2) + cx(4) + cz(4) + version(8)
-constexpr uint32_t CHUNK_SNAP_OFF_SCHEMA_VER  = 0u;     // u16 offset of the schema version
-constexpr uint32_t CHUNK_SNAP_OFF_CX          = 2u;     // i32 offset of the chunk X
-constexpr uint32_t CHUNK_SNAP_OFF_CZ          = 6u;     // i32 offset of the chunk Z
-constexpr uint32_t CHUNK_SNAP_OFF_VERSION     = 10u;    // u64 offset of the chunk state version
-constexpr uint32_t CHUNK_SNAP_CELLS           = 1024u;  // 32*32 cells per chunk grid
-constexpr uint32_t CHUNK_SNAP_HEIGHTS_SZ      = 2048u;  // heights: 1024 cells * f16
-constexpr uint32_t CHUNK_SNAP_MATERIALS_SZ    = 1024u;  // materials: 1024 cells * u8
-constexpr uint32_t CHUNK_SNAP_MOISTURE_SZ     = 1024u;  // moisture: 1024 cells * u8
-constexpr uint32_t CHUNK_SNAP_FERTILITY_SZ    = 1024u;  // fertility: 1024 cells * u8
-constexpr uint32_t CHUNK_SNAP_OFF_HEIGHTS     = 18u;    // grid offsets follow the 18 B header in order
-constexpr uint32_t CHUNK_SNAP_OFF_MATERIALS   = 2066u;  // 18 + 2048
-constexpr uint32_t CHUNK_SNAP_OFF_MOISTURE    = 3090u;  // 2066 + 1024
-constexpr uint32_t CHUNK_SNAP_OFF_FERTILITY   = 4114u;  // 3090 + 1024
-constexpr uint32_t CHUNK_SNAP_ENTRY_SZ        = 5138u;  // 18 + 2048 + 3*1024 - one chunk on the wire
-
-// SNAP_PAGE(96) framing - lane-fit paging of the baseline transfer.
-// 11 entries * 5138 + 23 B header = 56541 B < 60000 < the 65536 lane buffer.
-constexpr uint32_t SNAP_PAGE_MAX_BYTES     = 60000u;  // hard page ceiling kept below the lane buffer
-constexpr uint32_t SNAP_PAGE_HDR_SZ        = 23u;     // id(1) + handoff_id(8) + region_id(4) + page_idx(4) + page_total(4) + entry_count(2)
-constexpr uint32_t SNAP_PAGE_MAX_ENTRIES   = 11u;     // chunks per page at CHUNK_SNAP_ENTRY_SZ
-constexpr uint32_t SNAP_PAGE_OFF_HANDOFF   = 1u;      // u64 offset of the handoff id
-constexpr uint32_t SNAP_PAGE_OFF_REGION    = 9u;      // u32 offset of the region id
-constexpr uint32_t SNAP_PAGE_OFF_PAGE_IDX  = 13u;     // u32 offset of this page's index
-constexpr uint32_t SNAP_PAGE_OFF_PAGE_TOT  = 17u;     // u32 offset of the total page count
-constexpr uint32_t SNAP_PAGE_OFF_ENTRY_CNT = 21u;     // u16 offset of the entry count in this page
-
 /**
  * TERRAIN_PAGE_NACK(131) - the back channel of the baseline lane (Replica → World)
  *
